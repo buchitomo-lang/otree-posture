@@ -1,5 +1,5 @@
 // Service Worker: アプリ本体・AIモデル・ライブラリを全てキャッシュしてオフライン動作を実現
-const CACHE = 'otree-posture-v8';
+const CACHE = 'otree-posture-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const ASSETS = [
   './js/screens/settings.js',
   './js/report/reportTemplate.js',
   './js/report/pdfExport.js',
+  './js/report/photoOverlay.js',
   './vendor/mediapipe/vision_bundle.mjs',
   './vendor/mediapipe/pose_landmarker_lite.task',
   './vendor/mediapipe/wasm/vision_wasm_internal.js',

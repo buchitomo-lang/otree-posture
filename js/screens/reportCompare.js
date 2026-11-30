@@ -4,6 +4,7 @@ import { phaseLabel, visitKey } from '../models.js';
 import { buildReportHTML } from '../report/reportTemplate.js';
 import { exportReportPdf } from '../report/pdfExport.js';
 import { exportSessionCsv } from '../csv/csvExport.js';
+import { composePhotoWithMarkers, snapshotOfGroup, handlesOfGroup } from '../report/photoOverlay.js';
 
 export async function render(root, { patientId, curId, pastId }, ctx) {
   const patient = await db.get('patients', patientId);
@@ -19,6 +20,7 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
   let cur = curId ?? sessions[0].id;
   let prev = pastId ?? (sessions.find((s) => s.id !== cur)?.id ?? '');
   let showPhotos = true;
+  let showMarkers = true;
 
   root.innerHTML = `
     <div class="card noprint">
@@ -43,6 +45,9 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
         <label class="row" style="gap:6px;font-size:14px">
           <input type="checkbox" id="photoChk" checked style="width:auto"> 写真を載せる
         </label>
+        <label class="row" style="gap:6px;font-size:14px">
+          <input type="checkbox" id="markerChk" checked style="width:auto"> 写真にマーカーを表示
+        </label>
         <div class="grow"></div>
         <button class="primary" id="printBtn">🖨 印刷（AirPrint）</button>
         <button class="primary" id="pdfBtn">PDF保存</button>
@@ -53,18 +58,34 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
   `;
 
   const urls = [];
+  const cache = new Map();   // sessionId + マーカー有無 ごとに合成結果を使い回す
   async function loadSide(id) {
     if (!id) return null;
-    const [session, map, photos] = await Promise.all([
+    const key = id + (showMarkers ? ':m' : ':p');
+    if (cache.has(key)) return cache.get(key);
+
+    const [session, map, photos, measurements] = await Promise.all([
       db.get('sessions', id),
       db.getMeasurementMap(id),
       db.listPhotos(id),
+      db.listMeasurements(id),
     ]);
     for (const p of photos) {
-      p._url = URL.createObjectURL(p.blob);
+      const points = showMarkers ? snapshotOfGroup(measurements, p.groupKey) : null;
+      if (points) {
+        try {
+          p._url = await composePhotoWithMarkers(p, points, handlesOfGroup(p.groupKey));
+        } catch {
+          p._url = URL.createObjectURL(p.blob);   // 合成できなければ元の写真を使う
+        }
+      } else {
+        p._url = URL.createObjectURL(p.blob);
+      }
       urls.push(p._url);
     }
-    return { session, map, photos, label: sideLabel(session) };
+    const side = { session, map, photos, label: sideLabel(session) };
+    cache.set(key, side);
+    return side;
   }
 
   async function draw() {
@@ -107,7 +128,12 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
 
   root.querySelector('#curSel').addEventListener('change', (e) => { cur = e.target.value; draw(); });
   root.querySelector('#pastSel').addEventListener('change', (e) => { prev = e.target.value; draw(); });
-  root.querySelector('#photoChk').addEventListener('change', (e) => { showPhotos = e.target.checked; draw(); });
+  root.querySelector('#photoChk').addEventListener('change', (e) => {
+    showPhotos = e.target.checked;
+    root.querySelector('#markerChk').disabled = !showPhotos;
+    draw();
+  });
+  root.querySelector('#markerChk').addEventListener('change', (e) => { showMarkers = e.target.checked; draw(); });
 
   root.querySelector('#printBtn').addEventListener('click', () => window.print());
 

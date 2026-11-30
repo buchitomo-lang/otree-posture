@@ -12,9 +12,10 @@ const BONES = [
   [LM.R_HIP, LM.R_KNEE], [LM.R_KNEE, LM.R_ANKLE],
 ];
 
-export function drawSkeleton(ctx, points, scale, color = 'rgba(0,155,148,0.85)') {
+// k: 線や点の太さの倍率。レポートのように写真を縮小して載せる場合に太くする
+export function drawSkeleton(ctx, points, scale, color = 'rgba(0,155,148,0.85)', k = 1) {
   if (!points) return;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3 * k;
   ctx.strokeStyle = color;
   for (const [a, b] of BONES) {
     if ((points[a].visibility ?? 1) < 0.3 || (points[b].visibility ?? 1) < 0.3) continue;
@@ -27,7 +28,7 @@ export function drawSkeleton(ctx, points, scale, color = 'rgba(0,155,148,0.85)')
   for (let i = 0; i < points.length; i++) {
     if ((points[i].visibility ?? 1) < 0.3) continue;
     ctx.beginPath();
-    ctx.arc(points[i].x * scale, points[i].y * scale, 4, 0, Math.PI * 2);
+    ctx.arc(points[i].x * scale, points[i].y * scale, 4 * k, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -62,18 +63,19 @@ export function drawLandmarkHighlight(ctx, point, scale) {
 }
 
 // 測定画面のドラッグハンドル（補正対象ランドマークを大きめの円で表示）
-export function drawHandles(ctx, points, handleIdxs, scale, activeIdx = -1) {
+export function drawHandles(ctx, points, handleIdxs, scale, activeIdx = -1, k = 1) {
   for (const i of handleIdxs) {
+    if (!points[i]) continue;
     const x = points[i].x * scale, y = points[i].y * scale;
     ctx.beginPath();
-    ctx.arc(x, y, i === activeIdx ? 18 : 13, 0, Math.PI * 2);
+    ctx.arc(x, y, (i === activeIdx ? 18 : 13) * k, 0, Math.PI * 2);
     ctx.fillStyle = i === activeIdx ? 'rgba(224,178,181,0.6)' : 'rgba(0,155,148,0.35)';
     ctx.fill();
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.5 * k;
     ctx.strokeStyle = i === activeIdx ? '#e0b2b5' : '#009b94';
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.arc(x, y, 3 * k, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';
     ctx.fill();
   }
