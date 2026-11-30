@@ -1,9 +1,9 @@
 // CSV書き出し（otree-membership の exportBillingCsv パターンを踏襲:
 // メモリ上で行を組み立て → UTF-8 BOM付き Blob → aタグクリックでダウンロード）
-import { getItem, VIEWS, CATEGORIES, unitLabel } from '../models.js';
+import { getItem, VIEWS, CATEGORIES, unitLabel, phaseLabel } from '../models.js';
 import * as db from '../db.js';
 
-const HEADER = ['患者ID', '患者名', 'セッションID', '測定日', 'カメラ視点', 'カテゴリ', '項目キー', '項目名', '自動値', '最終値', '単位', '手動調整', '撮影時刻'];
+const HEADER = ['患者ID', '患者名', 'セッションID', '測定日', '区分', 'カメラ視点', 'カテゴリ', '項目キー', '項目名', '自動値', '最終値', '単位', '手動調整', '撮影時刻'];
 
 function esc(v) {
   const s = String(v ?? '');
@@ -16,7 +16,7 @@ function rowsForSession(patient, session, measurements) {
     .filter(({ item }) => item)
     .sort((a, b) => a.item.key.localeCompare(b.item.key))
     .map(({ m, item }) => [
-      patient.id, patient.name, session.id, session.date,
+      patient.id, patient.name, session.id, session.date, phaseLabel(session),
       VIEWS[item.view], CATEGORIES[item.category], item.key, item.label,
       m.autoValue ?? '', m.finalValue ?? '', unitLabel(item.unit),
       m.adjusted ? 'TRUE' : 'FALSE', m.capturedAt,

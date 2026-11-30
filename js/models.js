@@ -152,3 +152,38 @@ export function newId(prefix) {
   crypto.getRandomValues(a);
   return prefix + '_' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+// ---- 測定項目の選択・施術前後の区分 ----
+
+// 区分: 施術前 / 施術後 / 単独（前後比較をしない通常の測定）
+export const PHASES = { pre: '施術前', post: '施術後', single: '単独測定' };
+
+export function phaseLabel(session) {
+  return PHASES[session?.phase] ?? PHASES.single;
+}
+
+// 同じ来院でまとめる単位。古いデータには visitId が無いのでID自身を使う
+export function visitKey(session) {
+  return session.visitId || session.id;
+}
+
+// よく使う組み合わせ。測定開始時にワンタップで選べるようにする
+const keysOfView = (v) => GROUPS.filter((g) => g.view === v).map((g) => g.key);
+export const GROUP_PRESETS = [
+  { key: 'all', label: '全項目', groupKeys: GROUPS.map((g) => g.key) },
+  { key: 'posture', label: '姿勢のみ', groupKeys: ['g_front_posture', 'g_side_posture', 'g_seated_posture'] },
+  { key: 'neck', label: '首まわり', groupKeys: ['g_front_lat_flex_r', 'g_front_lat_flex_l', 'g_front_rot_r', 'g_front_rot_l', 'g_side_neck_ext', 'g_side_neck_flex'] },
+  { key: 'shoulder', label: '肩まわり', groupKeys: ['g_side_arm_raise', 'g_back_scratch_head_r', 'g_back_scratch_head_l', 'g_back_scratch_waist_r', 'g_back_scratch_waist_l'] },
+  { key: 'front', label: '正面', groupKeys: keysOfView('front') },
+  { key: 'side', label: '側面', groupKeys: keysOfView('side_right') },
+  { key: 'back', label: '背面', groupKeys: keysOfView('back') },
+  { key: 'seated', label: '座位', groupKeys: keysOfView('seated_side') },
+];
+
+// セッションで測定する撮影グループ。未指定（古いデータ）は全項目として扱う
+export function sessionGroups(session) {
+  const keys = session && Array.isArray(session.groupKeys) && session.groupKeys.length
+    ? new Set(session.groupKeys)
+    : null;
+  return keys ? GROUPS.filter((g) => keys.has(g.key)) : GROUPS.slice();
+}

@@ -202,6 +202,56 @@ ul.list li .sub { font-size: 13px; color: #999; margin-top: 2px; }
   border-bottom-color: rgba(60, 60, 60, .94);
 }
 
+
+/* 測定項目の選択（チェックボックス一覧） */
+.selgrid {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.selgrid .selhead {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal-dark);
+  margin: 10px 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+}
+.selgrid .selitem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 2px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.selgrid .selitem input { width: auto; margin: 0; transform: scale(1.25); }
+.selgrid .selitem.locked { color: #aaa; cursor: default; }
+
+/* 来院カード内の測定行 */
+.sessionrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.visitrows .sessionrow:first-child { border-top: none; }
+
+/* レポート: 撮影グループごとの見出しと写真 */
+.report .rgroup { margin-bottom: 18px; page-break-inside: avoid; }
+.report h4.grouptitle {
+  font-size: 14px;
+  color: var(--teal-dark);
+  border-left: 4px solid var(--teal);
+  padding-left: 9px;
+  margin: 14px 0 8px;
+}
+.report .photos figure { max-width: 48%; }
+
 /* 写真のドラッグ＆ドロップ領域 */
 .dropzone {
   border: 2px dashed var(--border);
@@ -279,6 +329,7 @@ table.vals input.valinput {
 .report table.rvals td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .delta-better { color: var(--teal-dark); font-weight: 700; }
 .delta-worse { color: #b07a80; font-weight: 700; }
+.delta-same { color: #aaa; }
 .report .photos { display: flex; gap: 12px; margin: 10px 0; }
 .report .photos figure { margin: 0; flex: 1; text-align: center; }
 .report .photos img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
