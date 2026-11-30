@@ -113,6 +113,13 @@ export async function render(root, { patientId, sessionId }, ctx) {
       after.appendChild(mk('施術前後を比較する', () =>
         ctx.nav('report', { patientId, curId: post.id, pastId: pre.id })));
     }
+    // 日をあけた経過の比較（数週間〜数か月のケアの結果をみる場合）
+    const others = (await db.listSessions(patientId)).filter((s) => s.id !== session.id);
+    if (others.length) {
+      const oldest = others.reduce((a, b) => (a.date <= b.date ? a : b));
+      after.appendChild(mk('過去の測定と比較する', () =>
+        ctx.nav('report', { patientId, curId: session.id, pastId: oldest.id })));
+    }
   }
 
   // 過去の写真を取り込む場合に、その撮影日へ変更できるようにする

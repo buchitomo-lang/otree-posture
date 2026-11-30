@@ -152,9 +152,13 @@ export function showNewSessionModal(patientId, sessions, ctx, onStart) {
         <input type="date" id="nDate" value="${new Date().toISOString().slice(0, 10)}"></label>
       <label class="field"><span>区分</span>
         <select id="nPhase">
-          <option value="pre">${PHASES.pre}（このあと施術後も測って比較する）</option>
-          <option value="single">${PHASES.single}（前後比較はしない）</option>
+          <option value="single">${PHASES.single}（日をあけた経過の比較に使う）</option>
+          <option value="pre">${PHASES.pre}（このあと施術後も測り、その場の変化を見る）</option>
         </select>
+        <span class="hint" style="display:block;margin-top:4px;font-weight:400">
+          どちらの区分でも、あとから任意の2回を選んで比較できます。
+          数週間〜数か月のケアの経過をみる場合は「${PHASES.single}」のままで構いません。
+        </span>
       </label>
       <div class="field"><span style="display:block;margin-bottom:5px;font-weight:600">測定する項目</span>
         <div class="row" id="presets" style="gap:6px;margin-bottom:10px"></div>

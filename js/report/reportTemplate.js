@@ -1,6 +1,6 @@
 // 患者さん向け比較レポートのHTML生成（O'Treeブランドスタイル）
 // 撮影グループごとに「写真の並び」＋「数値の表」を出し、変化が目で見て分かるようにする
-import { GROUPS, VIEWS, itemsOfGroup, unitLabel } from '../models.js';
+import { GROUPS, VIEWS, itemsOfGroup, unitLabel, elapsedLabel } from '../models.js';
 import { esc } from '../screens/patientList.js';
 
 // 変化の評価: 可動域は増加=改善、姿勢はゼロ（正中・鉛直）に近づく=改善
@@ -23,6 +23,8 @@ export function buildReportHTML({ patient, cur, past, showPhotos = true }) {
   const hasPast = !!past;
   const curLabel = cur.label;
   const pastLabel = hasPast ? past.label : '';
+  // 日をあけた比較では「約3か月後」のように経過も示す
+  const span = hasPast ? elapsedLabel(past.session.date, cur.session.date) : '';
 
   let html = `
     <div class="rheader">
@@ -30,7 +32,7 @@ export function buildReportHTML({ patient, cur, past, showPhotos = true }) {
       <div class="meta">
         <b>${esc(patient.name)} 様</b>
         ${hasPast
-          ? `${esc(pastLabel)} → ${esc(curLabel)} の比較`
+          ? `${esc(pastLabel)} → ${esc(curLabel)}${span ? `（${esc(span)}）` : ''} の比較`
           : `測定日: ${cur.session.date}`}
       </div>
     </div>`;

@@ -155,8 +155,9 @@ export function newId(prefix) {
 
 // ---- 測定項目の選択・施術前後の区分 ----
 
-// 区分: 施術前 / 施術後 / 単独（前後比較をしない通常の測定）
-export const PHASES = { pre: '施術前', post: '施術後', single: '単独測定' };
+// 区分。施術直後の変化を見る場合に「施術前/施術後」を使う。
+// 通常測定は、日をあけた経過（数週間〜数か月のケアの結果）の比較に使う
+export const PHASES = { pre: '施術前', post: '施術後', single: '通常測定' };
 
 export function phaseLabel(session) {
   return PHASES[session?.phase] ?? PHASES.single;
@@ -186,4 +187,17 @@ export function sessionGroups(session) {
     ? new Set(session.groupKeys)
     : null;
   return keys ? GROUPS.filter((g) => keys.has(g.key)) : GROUPS.slice();
+}
+
+// 2つの測定日の間隔を読みやすい表現にする（同日なら空文字）
+export function elapsedLabel(fromDate, toDate) {
+  if (!fromDate || !toDate || fromDate === toDate) return '';
+  const days = Math.round((new Date(toDate) - new Date(fromDate)) / 86400000);
+  if (!isFinite(days) || days <= 0) return '';
+  if (days < 14) return `${days}日後`;
+  if (days < 60) return `約${Math.round(days / 7)}週間後`;
+  if (days < 365) return `約${Math.round(days / 30.44)}か月後`;
+  const years = Math.floor(days / 365);
+  const months = Math.round((days - years * 365) / 30.44);
+  return months ? `約${years}年${months}か月後` : `約${years}年後`;
 }

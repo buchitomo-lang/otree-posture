@@ -15,20 +15,7 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
     return;
   }
 
-  // 施術前後の組を自動で見つけ、指定が無ければ直近の組を初期表示にする
-  if (!curId) {
-    const byVisit = new Map();
-    for (const s of sessions) {
-      const k = visitKey(s);
-      if (!byVisit.has(k)) byVisit.set(k, []);
-      byVisit.get(k).push(s);
-    }
-    for (const list of byVisit.values()) {
-      const pre = list.find((s) => s.phase === 'pre');
-      const post = list.find((s) => s.phase === 'post');
-      if (pre && post) { curId = post.id; pastId = pre.id; break; }
-    }
-  }
+  // 指定が無ければ直近2回を初期表示にする（同じ日の施術前後も、日をあけた経過もこれで入る）
   let cur = curId ?? sessions[0].id;
   let prev = pastId ?? (sessions.find((s) => s.id !== cur)?.id ?? '');
   let showPhotos = true;
@@ -36,15 +23,21 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
   root.innerHTML = `
     <div class="card noprint">
       <div class="row">
-        <label class="field grow" style="margin:0"><span>比較の基準（前）</span>
+        <label class="field grow" style="margin:0"><span>ビフォー（比較の基準）</span>
           <select id="pastSel">
-            <option value="">（比較なし・1回分のみ）</option>
+            <option value="">（比較しない・1回分のみ表示）</option>
             ${options(sessions, prev)}
           </select>
         </label>
-        <label class="field grow" style="margin:0"><span>比較する対象（後）</span>
+        <label class="field grow" style="margin:0"><span>アフター（比較する測定）</span>
           <select id="curSel">${options(sessions, cur)}</select>
         </label>
+      </div>
+      <div class="hint" style="margin-top:8px">
+        同じ日の施術前後でも、数週間〜数か月あけたケアの経過でも、任意の2回を選んで比較できます。
+      </div>
+      <div class="row" id="quick" style="margin-top:8px;gap:6px">
+        <span class="hint" style="margin-right:2px">よく使う比較:</span>
       </div>
       <div class="row" style="margin-top:12px">
         <label class="row" style="gap:6px;font-size:14px">
@@ -83,6 +76,35 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
   }
   await draw();
 
+  // よく使う比較をワンタップで選べるようにする
+  const quick = root.querySelector('#quick');
+  const sorted = [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  const pairs = [];
+  if (sorted.length >= 2) {
+    pairs.push({ label: '初回 → 最新', past: sorted[0].id, cur: sorted[sorted.length - 1].id });
+    if (sorted.length >= 3) {
+      pairs.push({ label: '前回 → 最新', past: sorted[sorted.length - 2].id, cur: sorted[sorted.length - 1].id });
+    }
+  }
+  for (const list of groupByVisit(sessions).values()) {
+    const pre = list.find((s) => s.phase === 'pre');
+    const post = list.find((s) => s.phase === 'post');
+    if (pre && post) { pairs.push({ label: `${pre.date} の施術前後`, past: pre.id, cur: post.id }); break; }
+  }
+  for (const p of pairs) {
+    const b = document.createElement('button');
+    b.className = 'secondary small';
+    b.textContent = p.label;
+    b.addEventListener('click', () => {
+      prev = p.past; cur = p.cur;
+      root.querySelector('#pastSel').value = prev;
+      root.querySelector('#curSel').value = cur;
+      draw();
+    });
+    quick.appendChild(b);
+  }
+  if (pairs.length === 0) quick.style.display = 'none';
+
   root.querySelector('#curSel').addEventListener('change', (e) => { cur = e.target.value; draw(); });
   root.querySelector('#pastSel').addEventListener('change', (e) => { prev = e.target.value; draw(); });
   root.querySelector('#photoChk').addEventListener('change', (e) => { showPhotos = e.target.checked; draw(); });
@@ -103,6 +125,16 @@ export async function render(root, { patientId, curId, pastId }, ctx) {
   });
 
   root._cleanup = () => urls.forEach((u) => URL.revokeObjectURL(u));
+}
+
+function groupByVisit(sessions) {
+  const byVisit = new Map();
+  for (const s of sessions) {
+    const k = visitKey(s);
+    if (!byVisit.has(k)) byVisit.set(k, []);
+    byVisit.get(k).push(s);
+  }
+  return byVisit;
 }
 
 // 「2026-11-30 施術前」のように、日付と区分で見分けられるようにする
