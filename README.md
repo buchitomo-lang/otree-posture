@@ -11,6 +11,13 @@ python3 -m http.server 8766 --directory ~/otree-posture
 # カメラなしで動作確認する場合: http://localhost:8766/?demo=1
 ```
 
+## 開き方
+
+- **Mac**: デスクトップの「O'Tree 姿勢測定」アイコンから開く
+  （`~/Desktop/O'Tree 姿勢測定.app` — 公開URLを既定のブラウザで開くだけの小さなランチャー）
+- **iPad**: Safariで公開URLを開き、共有 →「ホーム画面に追加」
+- アイコンは `tools/make_icons.py`（要 Pillow）で再生成できる
+
 ## 院内での利用（iPad）
 
 iPad Safari のカメラAPI（getUserMedia）は **HTTPS必須** のため、
