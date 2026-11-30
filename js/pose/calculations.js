@@ -65,6 +65,15 @@ export function torsoLen(p) {
   return dist(mid(p, LM.L_SHOULDER, LM.R_SHOULDER), mid(p, LM.L_HIP, LM.R_HIP));
 }
 
+// 3点のなす角（度, 0〜180）。vertex を頂点として a と b の間の角
+function angleAt(vertex, a, b) {
+  const ax = a.x - vertex.x, ay = a.y - vertex.y;
+  const bx = b.x - vertex.x, by = b.y - vertex.y;
+  const na = Math.hypot(ax, ay), nb = Math.hypot(bx, by);
+  if (na < 1 || nb < 1) return NaN;
+  return deg(Math.acos(clamp((ax * bx + ay * by) / (na * nb), -1, 1)));
+}
+
 // ベクトル(from→to)の鉛直からの角度（度）。0=真上、+x側へ傾くと正
 function angleFromVertical(from, to) {
   return deg(Math.atan2(to.x - from.x, from.y - to.y));
@@ -160,10 +169,12 @@ function sideArmRaise(p) {
   return round1(180 - d);
 }
 
-// 全身の伸展（度）: 足首→肩ベクトルの鉛直からの角度（絶対値、後方への傾き）
+// 全身の伸展（度）: 手首→股関節→くるぶし のなす角が、まっすぐ(180°)からどれだけ曲がったか
+// 0°=一直線、数値が大きいほど反っている。脚の軸を基準にするため、立ち位置の傾きに影響されにくい
 function sideFullExtension(p) {
   const s = pickSide(p);
-  return round1(Math.abs(angleFromVertical(p[s.ankle], p[s.shoulder])));
+  const a = angleAt(p[s.hip], p[s.wrist], p[s.ankle]);
+  return isFinite(a) ? round1(180 - a) : null;
 }
 
 // 前屈（度）: 股関節→肩ベクトルの鉛直からの角度
