@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { getGroup, itemsOfGroup, newId, unitLabel } from '../models.js';
 import { computeItem, LANDMARK_NAMES, LANDMARK_ANATOMY } from '../pose/calculations.js';
-import { drawSkeleton, drawHandles, drawLandmarkHighlight } from '../overlays/drawing.js';
+import { drawSkeleton, drawHandles, drawLandmarkHighlight, handleDrawPos } from '../overlays/drawing.js';
 import { demoPoints } from './capture.js';
 import { esc } from './patientList.js';
 
@@ -34,6 +34,7 @@ export async function render(root, params, ctx) {
   root.innerHTML = `
     ${detected ? '' : `<div class="note-warn" style="margin-bottom:10px">姿勢を自動検出できませんでした。${source === 'import' ? '全身が写っている写真だと検出しやすくなります。このまま続ける場合は、' : ''}写真上のマーカーを関節位置へドラッグして合わせてください。</div>`}
     ${items.some((it) => it.manualPrimary) ? '<div class="note-warn" style="margin-bottom:10px">この項目は自動計測が不正確です。数値は参考値として表示していますので、確認・修正のうえ確定してください。</div>' : ''}
+    <div class="note-warn" id="offnote" style="margin-bottom:10px" hidden></div>
     <div class="camwrap">
       <img class="frozen" id="photo" src="${photoURL}">
       <canvas class="overlay" id="ov" width="${width}" height="${height}"></canvas>
@@ -90,6 +91,22 @@ export async function render(root, params, ctx) {
   let hoverIdx = -1;       // ポインターが乗っているランドマーク
   let tipTimer = 0;
 
+  // 写真の外に出たハンドルは端に寄せて描くため、当たり判定・吹き出しも同じ位置で扱う
+  const dispPos = (i) => (handleSet.includes(i)
+    ? handleDrawPos(points[i].x, points[i].y, width, height)
+    : { x: points[i].x, y: points[i].y, off: false });
+
+  const offNote = root.querySelector('#offnote');
+  function updateOffNote() {
+    const names = handleSet.filter((i) => dispPos(i).off).map((i) => LANDMARK_NAMES[i] ?? '関節');
+    offNote.hidden = names.length === 0;
+    if (names.length) {
+      offNote.innerHTML = `${esc(names.join('・'))}が写真の外にはみ出しています。`
+        + '写真の端にある破線のマーカーを、実際の関節の位置までドラッグしてください。'
+        + '写真に写っていない場合は、この写真からは角度を計算できないため、数値を直接入力してください。';
+    }
+  }
+
   function draw() {
     octx.clearRect(0, 0, width, height);
     drawSkeleton(octx, points, 1, 'rgba(0,155,148,0.45)');
@@ -97,6 +114,7 @@ export async function render(root, params, ctx) {
       drawLandmarkHighlight(octx, points[hoverIdx], 1);
     }
     drawHandles(octx, points, handleSet, 1, activeHandle >= 0 ? activeHandle : hoverIdx);
+    updateOffNote();
   }
   draw();
 
@@ -108,8 +126,9 @@ export async function render(root, params, ctx) {
   function showTip(idx, autoHide) {
     const r = ov.getBoundingClientRect();
     if (!r.width) return;
-    const x = (points[idx].x / width) * r.width;
-    const y = (points[idx].y / height) * r.height;
+    const d = dispPos(idx);
+    const x = (d.x / width) * r.width;
+    const y = (d.y / height) * r.height;
     const used = itemsUsing(idx);
     const anatomy = LANDMARK_ANATOMY[idx];
     tip.innerHTML = `<b>${esc(LANDMARK_NAMES[idx] ?? '関節')}</b>`
@@ -143,7 +162,8 @@ export async function render(root, params, ctx) {
     for (let i = 0; i < points.length; i++) {
       const isHandle = handleSet.includes(i);
       if (!isHandle && (points[i].visibility ?? 1) < 0.3) continue; // 表示されていない点は対象外
-      const d = Math.hypot(points[i].x - p.x, points[i].y - p.y);
+      const q = isHandle ? dispPos(i) : points[i];
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
       const limit = (isHandle ? 40 : 20) * scale;                   // 指タッチ許容半径
       if (d > limit) continue;
       const score = isHandle ? d - 10 * scale : d;                  // ハンドルへの優先分

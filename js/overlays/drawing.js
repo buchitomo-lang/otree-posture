@@ -62,18 +62,36 @@ export function drawLandmarkHighlight(ctx, point, scale) {
   ctx.stroke();
 }
 
+// 写真の外に出たマーカーを、画面内の縁に寄せた位置に置き換える。
+// MediaPipeは枠外に出た関節も座標を推定して返すため、そのまま描くと見えず掴めない。
+export function handleDrawPos(x, y, w, h, k = 1) {
+  const m = 16 * k;
+  const cx = Math.min(Math.max(x, m), Math.max(m, w - m));
+  const cy = Math.min(Math.max(y, m), Math.max(m, h - m));
+  return { x: cx, y: cy, off: cx !== x || cy !== y };
+}
+
 // 測定画面のドラッグハンドル（補正対象ランドマークを大きめの円で表示）
-export function drawHandles(ctx, points, handleIdxs, scale, activeIdx = -1, k = 1) {
+// 写真の外に出たハンドルは端に寄せ、破線で「枠外」であることを示す。
+// skipOff=true のとき（レポート写真）は枠外のハンドルを描かない。
+export function drawHandles(ctx, points, handleIdxs, scale, activeIdx = -1, k = 1, skipOff = false) {
+  const W = ctx.canvas ? ctx.canvas.width : 0;
+  const H = ctx.canvas ? ctx.canvas.height : 0;
   for (const i of handleIdxs) {
     if (!points[i]) continue;
-    const x = points[i].x * scale, y = points[i].y * scale;
+    const pos = handleDrawPos(points[i].x * scale, points[i].y * scale, W, H, k);
+    if (pos.off && skipOff) continue;
+    const { x, y } = pos;
+    const active = i === activeIdx;
     ctx.beginPath();
-    ctx.arc(x, y, (i === activeIdx ? 18 : 13) * k, 0, Math.PI * 2);
-    ctx.fillStyle = i === activeIdx ? 'rgba(224,178,181,0.6)' : 'rgba(0,155,148,0.35)';
+    ctx.arc(x, y, (active ? 18 : 13) * k, 0, Math.PI * 2);
+    ctx.fillStyle = active ? 'rgba(224,178,181,0.6)' : 'rgba(0,155,148,0.35)';
     ctx.fill();
     ctx.lineWidth = 2.5 * k;
-    ctx.strokeStyle = i === activeIdx ? '#e0b2b5' : '#009b94';
+    ctx.strokeStyle = active ? '#e0b2b5' : pos.off ? '#e0b2b5' : '#009b94';
+    ctx.setLineDash(pos.off && !active ? [5 * k, 4 * k] : []);
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.beginPath();
     ctx.arc(x, y, 3 * k, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';

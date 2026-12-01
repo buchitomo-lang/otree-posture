@@ -42,7 +42,7 @@ export async function composePhotoWithMarkers(photo, points, handleIdxs) {
   // レポートでは写真を小さく載せるため、画像サイズに応じて線を太くする
   const k = Math.max(1, Math.min(3, W / 700));
   drawSkeleton(ctx, points, 1, 'rgba(0,155,148,0.55)', k);
-  drawHandles(ctx, points, handleIdxs, 1, -1, k);
+  drawHandles(ctx, points, handleIdxs, 1, -1, k, true);   // 枠外のマーカーはレポートには出さない
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
   return URL.createObjectURL(blob);

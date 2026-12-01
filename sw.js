@@ -1,5 +1,5 @@
 // Service Worker: アプリ本体・AIモデル・ライブラリを全てキャッシュしてオフライン動作を実現
-const CACHE = 'otree-posture-v10';
+const CACHE = 'otree-posture-v11';
 const ASSETS = [
   './',
   './index.html',
