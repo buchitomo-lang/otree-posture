@@ -252,6 +252,10 @@ ul.list li .sub { font-size: 13px; color: #999; margin-top: 2px; }
 }
 .report .photos figure { max-width: 48%; }
 
+/* PDF・印刷時は写真の高さを抑え、1項目（見出し＋写真＋表）が1ページに収まるようにする */
+.report.pdfmode .photos img { width: auto; max-width: 100%; max-height: var(--pdf-photo-h, 300px); }
+.report.pdfmode .rgroup { margin-bottom: 14px; }
+
 /* 写真のドラッグ＆ドロップ領域 */
 .dropzone {
   border: 2px dashed var(--border);
@@ -351,6 +355,10 @@ table.vals input.valinput {
   .report { border: none; padding: 0; }
   .report h3.viewtitle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .report table.rvals th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* 印刷でも項目の途中でページが変わらないようにする */
+  .report .rgroup { break-inside: avoid; page-break-inside: avoid; }
+  .report h3.viewtitle { break-after: avoid; page-break-after: avoid; }
+  .report .photos img { width: auto; max-width: 100%; max-height: 95mm; }
 }
 
 .empty { text-align: center; color: #aaa; padding: 40px 0; font-size: 14px; }
